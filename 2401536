@@ -1,0 +1,151 @@
+import os
+import random
+
+
+def load_question_bank(path):
+    """
+    Reads the question bank file and returns a list of (question, answer) tuples.
+
+    The file format is:
+        line 1  -> question 1
+        line 2  -> answer 1
+        line 3  -> question 2
+        line 4  -> answer 2
+        ...
+    """
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"File not found: {path}")
+
+    with open(path, "r", encoding="utf-8") as f:
+        # Remove empty lines and strip whitespace
+        lines = [line.strip() for line in f.readlines() if line.strip() != ""]
+
+    if len(lines) % 2 != 0:
+        raise ValueError("The question bank file must contain question/answer pairs (even number of lines).")
+
+    qa_pairs = []
+    for i in range(0, len(lines), 2):
+        question = lines[i]
+        answer = lines[i + 1]
+        qa_pairs.append((question, answer))
+
+    if not qa_pairs:
+        raise ValueError("No question/answer pairs found in the question bank.")
+
+    return qa_pairs
+
+
+def select_random_pairs(qa_pairs, num_pairs):
+    """
+    Selects num_pairs random unique question/answer pairs using random.randint.
+    If num_pairs is greater than available pairs, it will use all available pairs.
+    """
+    available = len(qa_pairs)
+
+    if num_pairs <= 0:
+        raise ValueError("Number of questions must be a positive integer.")
+
+    if num_pairs > available:
+        print(f"There are only {available} question-answer pairs in the question bank.")
+        print(f"I will include all {available} pairs in the exam.")
+        num_pairs = available
+
+    selected_indices = set()
+    while len(selected_indices) < num_pairs:
+        # Use randint as requested in the project description
+        idx = random.randint(0, available - 1)
+        selected_indices.add(idx)
+
+    selected = [qa_pairs[i] for i in selected_indices]
+    return selected
+
+
+def save_exam(output_path, selected_pairs):
+    """
+    Saves the selected question/answer pairs to the output file.
+    """
+    with open(output_path, "w", encoding="utf-8") as f:
+        for i, (q, a) in enumerate(selected_pairs, start=1):
+            f.write(f"Q{i}. {q}\n")
+            f.write(f"Answer: {a}\n\n")
+
+
+def ask_yes_no(prompt):
+    """
+    Asks the user a Yes/No question and returns True for yes, False for no.
+    Keeps asking until it gets a valid answer.
+    """
+    while True:
+        answer = input(prompt).strip().lower()
+        if answer in ("yes", "y"):
+            return True
+        elif answer in ("no", "n"):
+            return False
+        else:
+            print("Please answer with Yes or No.")
+
+
+def main():
+    print("Welcome to professor assistant version 1.0.")
+
+    professor_name = input("Please Enter Your Name: ").strip()
+    if not professor_name:
+        professor_name = "Unknown"
+
+    print(f"Hello Professor {professor_name}, I am here to help you create exams from a question bank.")
+
+    # Main loop: create multiple exams until the professor chooses No
+    while True:
+        wants_exam = ask_yes_no(
+            "Do you want me to help you create an exam (Yes to proceed | No to quit the program)? "
+        )
+
+        if not wants_exam:
+            print(f"Thank you professor {professor_name}. Have a good day!")
+            break
+
+        # Ask for question bank path
+        question_bank_path = input("Please Enter the Path to the Question Bank: ").strip()
+
+        try:
+            qa_pairs = load_question_bank(question_bank_path)
+        except (FileNotFoundError, ValueError) as e:
+            print("Sorry, there was a problem with the question bank file:")
+            print(e)
+            print("Please try again with a valid file.")
+            continue
+
+        print("Yes, indeed the path you provided includes questions and answers.")
+
+        # Ask how many Q/A pairs
+        while True:
+            num_str = input("How many question-answer pairs do you want to include in your exam? ").strip()
+            if not num_str.isdigit():
+                print("Please enter a valid positive integer.")
+                continue
+            num_pairs = int(num_str)
+            if num_pairs <= 0:
+                print("Number of questions must be greater than 0.")
+                continue
+            break
+
+        # Ask where to save the exam
+        output_path = input("Where do you want to save your exam? ").strip()
+        if not output_path:
+            print("Output file name cannot be empty. Please try again.")
+            continue
+
+        # Select random questions and save exam
+        try:
+            selected = select_random_pairs(qa_pairs, num_pairs)
+            save_exam(output_path, selected)
+        except ValueError as e:
+            print("Error while creating the exam:")
+            print(e)
+            continue
+
+        print(f"Congratulations Professor {professor_name}. Your exam is created and saved in {output_path}.")
+
+
+if __name__ == "__main__":
+    main()
